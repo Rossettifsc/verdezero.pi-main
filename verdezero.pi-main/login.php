@@ -196,60 +196,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
       </div>
 
-      <!-- Atividades Recentes -->
+      <!-- Meus Favoritos -->
       <div class="vz-profile-section">
         <div class="vz-profile-section__header">
           <h2>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12,6 12,12 16,14"></polyline>
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3.04.84-3.82 2.09A8.5 8.5 0 0 0 12 6.5a8.5 8.5 0 0 0-1.68-1.41C9.54 3.84 8.26 3 6.5 3A5.5 5.5 0 0 0 1 8.5c0 2.29 1.51 4.04 3 5.5l7 7 7-7z"></path>
             </svg>
-            Atividades Recentes
+            Meus Favoritos
           </h2>
-          <p>Seu histórico de uso da plataforma</p>
+          <p>Seus ebooks, receitas e exercícios favoritos</p>
         </div>
         
-        <div class="vz-activity-list">
-          <div class="vz-activity-item">
-            <div class="vz-activity-item__icon vz-activity-item__icon--ebook">
+        <div class="vz-favorite-list">
+          <?php 
+          $favorites = get_favorites_by_user((int)$_SESSION['user']['id']);
+          if (!empty($favorites)): 
+            foreach ($favorites as $fav):
+              $icon_class = $fav['category'] === 'receitas' ? 'vz-activity-item__icon--recipe' : 'vz-activity-item__icon--exercise';
+              $icon_svg = $fav['category'] === 'receitas' ? '<path d="M9 12l2 2 4-4"></path><path d="M21 12c-1 0-2-1-2-2s1-2 2-2 2 1 2 2-1 2-2 2z"></path><path d="M3 12c1 0 2-1 2-2s-1-2-2-2-2 1-2 2 1 2 2 2z"></path>' : '<path d="M6 4v16"></path><path d="M18 4v16"></path><path d="M2 12h20"></path>';
+              $link = $fav['source'] === 'user' ? BASE_URL . $fav['redirect_link'] : $fav['redirect_link'];
+          ?>
+          <div class="vz-favorite-item">
+            <div class="vz-favorite-item__icon <?php echo h($icon_class); ?>">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                <?php echo $icon_svg; ?>
               </svg>
             </div>
-            <div class="vz-activity-item__content">
-              <div class="vz-activity-item__title">Ebook "Receitas Veganas" lido</div>
-              <div class="vz-activity-item__time">Há 2 horas</div>
+            <div class="vz-favorite-item__content">
+              <div class="vz-favorite-item__title"><?php echo h($fav['title']); ?></div>
+              <div class="vz-favorite-item__category"><?php echo h(ucfirst($fav['category'])); ?> por <?php echo h($fav['author']); ?></div>
+            </div>
+            <div class="vz-favorite-item__action">
+              <a href="<?php echo h($link); ?>" target="_blank">Acessar</a>
             </div>
           </div>
-          
-          <div class="vz-activity-item">
-            <div class="vz-activity-item__icon vz-activity-item__icon--recipe">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 12l2 2 4-4"></path>
-                <path d="M21 12c-1 0-2-1-2-2s1-2 2-2 2 1 2 2-1 2-2 2z"></path>
-                <path d="M3 12c1 0 2-1 2-2s-1-2-2-2-2 1-2 2 1 2 2 2z"></path>
-              </svg>
-            </div>
-            <div class="vz-activity-item__content">
-              <div class="vz-activity-item__title">Receita "Quinoa Colorida" salva</div>
-              <div class="vz-activity-item__time">Ontem às 15:30</div>
-            </div>
-          </div>
-          
-          <div class="vz-activity-item">
-            <div class="vz-activity-item__icon vz-activity-item__icon--exercise">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M6 4v16"></path>
-                <path d="M18 4v16"></path>
-                <path d="M2 12h20"></path>
-              </svg>
-            </div>
-            <div class="vz-activity-item__content">
-              <div class="vz-activity-item__title">Treino "Yoga Matinal" iniciado</div>
-              <div class="vz-activity-item__time">2 dias atrás</div>
-            </div>
-          </div>
+          <?php 
+            endforeach;
+          else:
+          ?>
+          <p class="vz-text-center">Você ainda não tem favoritos. Adicione um clicando no coração nos ebooks, receitas ou exercícios!</p>
+          <?php endif; ?>
         </div>
       </div>
 

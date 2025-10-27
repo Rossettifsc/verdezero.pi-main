@@ -39,59 +39,97 @@ function h($str) {
 
 // Recupera lista de ebooks; se o DB falhar, usa dados de exemplo.
 function get_ebooks(?string $category = null): array {
+    $user_id = $_SESSION['user']['id'] ?? 0;
     $conn = db();
     $all_ebooks = [];
 
     if ($conn) {
+        // Subquery para verificar se o ebook está nos favoritos
+        $favorite_subquery = "LEFT JOIN favorites AS f ON f.ebook_id = e.id AND f.user_id = ?";
+        $select_favorite = $user_id > 0 ? ", IF(f.ebook_id IS NOT NULL, 1, 0) as is_favorite" : ", 0 as is_favorite";
+
         // Buscar ebooks da tabela principal 'ebooks'
-        $query_ebooks = "SELECT id, title, author, price_cents, category, cover_path, featured, promo, redirect_link, 'original' as source FROM ebooks";
+        $query_ebooks =
+            "SELECT
+                e.id, e.title, e.author, e.price_cents, e.category, e.cover_path, e.featured, e.promo, e.redirect_link, 'original' as source
+                {$select_favorite}
+            FROM ebooks e
+            {$favorite_subquery}";
+        $bind_types = "";
+        $bind_params = [];
+
         if ($category) {
-            $query_ebooks .= " WHERE category = ?";
+            // CORREÇÃO: Usar o alias 'e' para a tabela ebooks
+            $query_ebooks .= " WHERE e.category = ?";
+            $bind_types .= "s";
+            $bind_params[] = $category;
         }
-        $query_ebooks .= " ORDER BY featured DESC, id DESC";
+
+        // CORREÇÃO: Usar o alias 'e' para a tabela ebooks na ordenação
+        $query_ebooks .= " ORDER BY e.featured DESC, e.id DESC";
 
         $stmt_ebooks = $conn->prepare($query_ebooks);
-        if ($category) {
-            $stmt_ebooks->bind_param("s", $category);
-        }
+
+        // O $user_id (ou 0) é SEMPRE o primeiro parâmetro para o LEFT JOIN de favoritos (linha 48)
+        $bind_types_ebooks = "i" . $bind_types;
+        $params_ebooks = array_merge([$user_id], $bind_params);
+        $stmt_ebooks->bind_param($bind_types_ebooks, ...$params_ebooks);
+
         $stmt_ebooks->execute();
         $res_ebooks = $stmt_ebooks->get_result();
         while ($row = $res_ebooks->fetch_assoc()) {
             $all_ebooks[] = $row;
         }
+        $stmt_ebooks->close();
 
         // Buscar ebooks da tabela 'user_ebooks'
-        $query_user_ebooks = "SELECT id, title, author, 0 as price_cents, category, cover_path, 0 as featured, 0 as promo, 'user' as source, file_path FROM user_ebooks";
+        // NOTA: A tabela 'user_ebooks' não tem o campo 'redirect_link' e 'price_cents' é 0.
+        // O ID do user_ebooks é usado como ID do ebook para favoritar.
+        $favorite_subquery_user = "LEFT JOIN favorites AS f ON f.ebook_id = ue.id AND f.user_id = ?";
+        $select_favorite_user = $user_id > 0 ? ", IF(f.ebook_id IS NOT NULL, 1, 0) as is_favorite" : ", 0 as is_favorite";
+
+        $query_user_ebooks =
+            "SELECT
+                ue.id, ue.title, ue.author, 0 as price_cents, ue.category, ue.cover_path, 0 as featured, 0 as promo, 'user' as source, ue.file_path
+                {$select_favorite_user}
+            FROM user_ebooks ue -- CORREÇÃO: Adicionado o alias 'ue' aqui
+            {$favorite_subquery_user}";
+
+        $bind_types = "";
+        $bind_params = [];
+
         if ($category) {
-            $query_user_ebooks .= " WHERE category = ?";
+            $query_user_ebooks .= " WHERE ue.category = ?";
+            $bind_types .= "s";
+            $bind_params[] = $category;
         }
-        $query_user_ebooks .= " ORDER BY created_at DESC";
+
+        $query_user_ebooks .= " ORDER BY ue.created_at DESC";
 
         $stmt_user_ebooks = $conn->prepare($query_user_ebooks);
-        if ($category) {
-            $stmt_user_ebooks->bind_param("s", $category);
-        }
+
+        // O $user_id (ou 0) é SEMPRE o primeiro parâmetro para o LEFT JOIN de favoritos (linha 91)
+        $bind_types_user = "i" . $bind_types;
+        $params_user = array_merge([$user_id], $bind_params);
+        $stmt_user_ebooks->bind_param($bind_types_user, ...$params_user);
+
         $stmt_user_ebooks->execute();
         $res_user_ebooks = $stmt_user_ebooks->get_result();
         while ($row = $res_user_ebooks->fetch_assoc()) {
             $all_ebooks[] = $row;
         }
-
-        // Ordenar a lista combinada (opcional, pode-se manter a ordem de cada consulta)
-        // Exemplo de ordenação por título:
-        // usort($all_ebooks, function($a, $b) {
-        //     return strcmp($a["title"], $b["title"]);
-        // });
+        $stmt_user_ebooks->close();
 
         return $all_ebooks;
     }
 
+
     // Fallback estático
     $fallback = [
-        ['id'=>1,'title'=>'Cozinha Verde Essencial','author'=>'Equipe VerdeZero','price_cents'=>4900,'category'=>'receitas','cover_path'=>'assets/img/cover_receitas_1.svg','featured'=>1,'promo'=>0],
-        ['id'=>2,'title'=>'Treinos para Iniciantes','author'=>'Ana Lima','price_cents'=>3900,'category'=>'exercicios','cover_path'=>'assets/img/cover_exercicios_1.svg','featured'=>1,'promo'=>1],
-        ['id'=>3,'title'=>'Sopas Funcionais','author'=>'Luís Prado','price_cents'=>2900,'category'=>'receitas','cover_path'=>'assets/img/cover_receitas_2.svg','featured'=>0,'promo'=>0],
-        ['id'=>4,'title'=>'Mobilidade e Alongamento','author'=>'Rafael Souza','price_cents'=>3500,'category'=>'exercicios','cover_path'=>'assets/img/cover_exercicios_2.svg','featured'=>0,'promo'=>0],
+        ['id'=>1,'title'=>'Cozinha Verde Essencial','author'=>'Equipe VerdeZero','price_cents'=>4900,'category'=>'receitas','cover_path'=>'assets/img/cover_receitas_1.svg','featured'=>1,'promo'=>0, 'is_favorite'=>0],
+        ['id'=>2,'title'=>'Treinos para Iniciantes','author'=>'Ana Lima','price_cents'=>3900,'category'=>'exercicios','cover_path'=>'assets/img/cover_exercicios_1.svg','featured'=>1,'promo'=>1, 'is_favorite'=>0],
+        ['id'=>3,'title'=>'Sopas Funcionais','author'=>'Luís Prado','price_cents'=>2900,'category'=>'receitas','cover_path'=>'assets/img/cover_receitas_2.svg','featured'=>0,'promo'=>0, 'is_favorite'=>0],
+        ['id'=>4,'title'=>'Mobilidade e Alongamento','author'=>'Rafael Souza','price_cents'=>3500,'category'=>'exercicios','cover_path'=>'assets/img/cover_exercicios_2.svg','featured'=>0,'promo'=>0, 'is_favorite'=>0],
     ];
     if ($category) {
         $fallback = array_values(array_filter($fallback, fn($e) => $e['category'] === $category));
@@ -135,3 +173,74 @@ function update_user(int $id, string $name, string $email, ?string $newPassword)
     }
     return $stmt->execute();
 }
+
+// Funções de Favoritos
+function add_favorite(int $user_id, int $ebook_id): bool {
+    $conn = db();
+    if (!$conn) return false;
+
+    // Verifica se já existe
+    if (is_favorite($user_id, $ebook_id)) {
+        return true;
+    }
+
+    $stmt = $conn->prepare('INSERT INTO favorites (user_id, ebook_id) VALUES (?, ?)');
+    $stmt->bind_param('ii', $user_id, $ebook_id);
+    return $stmt->execute();
+}
+
+function remove_favorite(int $user_id, int $ebook_id): bool {
+    $conn = db();
+    if (!$conn) return false;
+
+    $stmt = $conn->prepare('DELETE FROM favorites WHERE user_id = ? AND ebook_id = ?');
+    $stmt->bind_param('ii', $user_id, $ebook_id);
+    return $stmt->execute();
+}
+
+function is_favorite(int $user_id, int $ebook_id): bool {
+    $conn = db();
+    if (!$conn) return false;
+
+    $stmt = $conn->prepare('SELECT 1 FROM favorites WHERE user_id = ? AND ebook_id = ? LIMIT 1');
+    $stmt->bind_param('ii', $user_id, $ebook_id);
+    $stmt->execute();
+    return $stmt->get_result()->num_rows > 0;
+}
+
+function get_favorites_by_user(int $user_id): array {
+    $conn = db();
+    if (!$conn) return [];
+
+    // Junta ebooks originais e user_ebooks
+    // NOTA: O campo redirect_link é usado para armazenar o file_path dos user_ebooks para simplificar a exibição
+    $query =
+        "SELECT
+            e.id, e.title, e.author, e.price_cents, e.category, e.cover_path, e.featured, e.promo, e.redirect_link, 'original' as source, f.created_at
+        FROM favorites f
+        JOIN ebooks e ON f.ebook_id = e.id
+        WHERE f.user_id = ?
+
+        UNION ALL
+
+        SELECT
+            ue.id, ue.title, ue.author, 0 as price_cents, ue.category, ue.cover_path, 0 as featured, 0 as promo, ue.file_path as redirect_link, 'user' as source, f.created_at
+        FROM favorites f
+        JOIN user_ebooks ue ON f.ebook_id = ue.id
+        WHERE f.user_id = ?
+
+        ORDER BY created_at DESC";
+
+    $stmt = $conn->prepare($query);
+    $stmt->bind_param('ii', $user_id, $user_id);
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    $favorites = [];
+    while ($row = $res->fetch_assoc()) {
+        $favorites[] = $row;
+    }
+
+    return $favorites;
+}
+?>

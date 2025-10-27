@@ -148,6 +148,66 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+        // Lógica de Favoritos (Coração)
+    const favButtons = document.querySelectorAll('.vz-fav');
+    favButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const self = this;
+            const ebookId = self.dataset.id;
+            const isFavorite = self.dataset.isFavorite === '1';
+            const action = isFavorite ? 'remove' : 'add';
+
+            // Desabilita o botão para evitar cliques múltiplos
+            self.disabled = true;
+            self.style.opacity = '0.5';
+
+            const formData = new FormData();
+            formData.append('id', ebookId);
+            formData.append('action', action);
+
+            fetch('favorite.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                self.style.opacity = '1';
+                if (response.status === 403) {
+                    alert('Você precisa estar logado para favoritar um item.');
+                    window.location.href = 'login.php';
+                    return Promise.reject('Não autenticado');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // Atualiza o estado visual e o atributo data
+                    if (data.is_favorite === 1) {
+                        self.classList.add('vz-fav--active');
+                        self.dataset.isFavorite = '1';
+                        self.setAttribute('aria-label', 'Remover dos favoritos');
+                    } else {
+                        self.classList.remove('vz-fav--active');
+                        self.dataset.isFavorite = '0';
+                        self.setAttribute('aria-label', 'Adicionar aos favoritos');
+                    }
+                } else {
+                    alert(data.message || 'Ocorreu um erro ao processar sua requisição.');
+                }
+            })
+            .catch(error => {
+                console.error('Erro:', error);
+                if (error !== 'Não autenticado') {
+                    alert('Ocorreu um erro de conexão.');
+                }
+            })
+            .finally(() => {
+                // Reabilita o botão
+                self.disabled = false;
+            });
+        });
+    });
+
     // Melhorar a experiência de pesquisa
     const searchForm = document.querySelector('.vz-search');
     const searchInput = document.querySelector('.vz-search input');

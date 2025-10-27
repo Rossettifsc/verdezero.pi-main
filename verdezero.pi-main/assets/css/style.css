@@ -2348,3 +2348,81 @@ img {
             max-width: 1200px;
             margin: 0 auto;
         }
+
+        /* --- Favoritos (Coração) --- */
+.vz-fav {
+  background: none;
+  border: none;
+  color: #ccc; /* Cor padrão (cinza) */
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s ease, transform 0.2s ease;
+  line-height: 1;
+}
+
+.vz-fav:hover {
+  color: #ff6b6b; /* Cor ao passar o mouse */
+  transform: scale(1.1);
+}
+
+.vz-fav--active {
+  color: #ff4757; /* Cor quando ativo (favoritado) */
+}
+
+.vz-fav--active:hover {
+  color: #eb3b5a;
+}
+
+/* --- Estilos para a lista de Favoritos no Perfil --- */
+.vz-favorite-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.vz-favorite-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  transition: background 0.2s ease;
+}
+
+.vz-favorite-item:hover {
+  background: var(--border);
+}
+
+.vz-favorite-item__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+
+.vz-favorite-item__content {
+  flex-grow: 1;
+}
+
+.vz-favorite-item__title {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.vz-favorite-item__category {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.vz-favorite-item__action a {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+}

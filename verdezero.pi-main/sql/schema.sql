@@ -29,3 +29,14 @@ INSERT INTO ebooks (title, author, price_cents, category, cover_path, featured, 
 ('Treinos para Iniciantes','Ana Lima',3900,'exercicios','assets/img/cover_exercicios_1.svg',1,1),
 ('Sopas Funcionais','Luís Prado',2900,'receitas','assets/img/cover_receitas_2.svg',0,0),
 ('Mobilidade e Alongamento','Rafael Souza',3500,'exercicios','assets/img/cover_exercicios_2.svg',0,0);
+
+-- Tabela de Favoritos
+CREATE TABLE IF NOT EXISTS favorites (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  ebook_id INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (ebook_id) REFERENCES ebooks(id) ON DELETE CASCADE,
+  UNIQUE KEY unique_favorite (user_id, ebook_id)
+) ENGINE=InnoDB;

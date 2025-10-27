@@ -13,15 +13,15 @@ $ebooks = get_ebooks('exercicios');
       <div class="vz-ebook__actions">
         <?php if ($e["source"] === 'user'): ?>
           <span class="vz-price"><?php echo h(cents_to_brl((int)$e["price_cents"])); ?></span>
-          <button class="vz-fav" data-id="<?php echo (int)$e["id"]; ?>" aria-label="Favoritar">❤</button>
+          <button class="vz-fav<?php echo ($e['is_favorite'] ?? 0) ? ' vz-fav--active' : ''; ?>" data-id="<?php echo (int)$e["id"]; ?>" data-is-favorite="<?php echo $e['is_favorite'] ?? 0; ?>" aria-label="Favoritar">❤</button>
           <a href="<?php echo h(BASE_URL . $e["file_path"]); ?>" class="vz-btn" download>Adquirir</a>
         <?php else: ?>
           <?php if ($e["source"] === 'original' && !empty($e["redirect_link"])): ?>
-            <a href="<?php echo h($e["redirect_link"]); ?>" class="vz-btn" target="_blank">Acessar</a>
+            <a href=''><button class="vz-btn">Adquirir</button></a>
           <?php else: ?>
             <span class="vz-price"><?php echo h(cents_to_brl((int)$e["price_cents"])); ?></span>
-            <button class="vz-fav" data-id="<?php echo (int)$e["id"]; ?>">❤</button>
-            <a href=''><button class="vz-btn">Adquirir</button></a>
+            <button class="vz-fav<?php echo ($e['is_favorite'] ?? 0) ? ' vz-fav--active' : ''; ?>" data-id="<?php echo (int)$e["id"]; ?>" data-is-favorite="<?php echo $e['is_favorite'] ?? 0; ?>" aria-label="Favoritar">❤</button>
+            <a href='https://go.hotmart.com/U102572773C'><button class="vz-btn">Adquirir</button></a>
           <?php endif; ?>
         <?php endif; ?>
       </div>
